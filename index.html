@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 1 Code Breaker</title>
+    <!-- Importing Balsamiq Sans from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+        }
+
+        * {
+            font-family: 'Balsamiq Sans', cursive;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-image: url('gamepage.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 850px;
+            width: 100%;
+            border: 5px solid var(--primary);
+        }
+
+        h1 { color: var(--dark); margin: 0 0 10px 0; font-size: 2.5rem; }
+        p { color: #444; margin-bottom: 25px; font-size: 1.2rem; }
+
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .word-box {
+            background: white;
+            border: 3px solid var(--primary);
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: 0 4px 0px var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .word-number {
+            font-size: 1.5rem;
+            color: var(--secondary);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        /* New Image Styling */
+        .vocab-image {
+            width: 100%;
+            height: 120px;
+            object-fit: contain;
+            border-radius: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.1s;
+            color: white;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+        }
+
+        button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+        button:disabled { background-color: #bdc3c7; cursor: not-allowed; box-shadow: none; }
+
+        .btn-play { background-color: var(--primary); }
+        .btn-reveal { background-color: var(--secondary); }
+        .btn-next { background-color: var(--success); }
+        .btn-quit { background-color: var(--danger); }
+
+        #code-display {
+            margin-top: 25px;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            background: #fff;
+            border-radius: 20px;
+            border: 4px dashed var(--primary);
+            padding: 10px;
+            min-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 15px;
+        }
+
+        .hidden { visibility: hidden; }
+
+        @media (max-width: 650px) {
+            .vocab-grid { grid-template-columns: repeat(2, 1fr); }
+            .vocab-image { height: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🔐 Code Breaker</h1>
+        <p>Listen and find the secret numbers!</p>
+
+        <!-- The grid now holds images instead of text -->
+        <div class="vocab-grid" id="vocabGrid"></div>
+
+        <div class="controls">
+            <button id="btnPlay" class="btn-play" onclick="playSequence()">🔊 Listen</button>
+            <button id="btnReveal" class="btn-reveal" onclick="revealCode()">Reveal Code</button>
+            <button class="btn-next" onclick="resetGame()">Next Round</button>
+            <button class="btn-quit" onclick="quitGame()">Quit</button>
+        </div>
+
+        <div id="code-display" class="hidden"></div>
+    </div>
+
+    <script>
+        // Updated Vocabulary List
+        const vocabulary = [
+            "get up", 
+            "breakfast", 
+            "brush my teeth", 
+            "get dressed", 
+            "playschool", 
+            "lunch"
+        ];
+
+        let currentSequence = [];
+        let isPlaying = false;
+
+        // Draw the Grid with Images
+        const vocabGrid = document.getElementById('vocabGrid');
+        vocabulary.forEach((word, index) => {
+            const div = document.createElement('div');
+            div.className = 'word-box';
+            // Logic: Number + Image (word.jpg)
+            div.innerHTML = `
+                <span class="word-number">${index + 1}</span>
+                <img src="${word}.jpg" alt="${word}" class="vocab-image">
+            `;
+            vocabGrid.appendChild(div);
+        });
+
+        function generateUniqueSequence() {
+            currentSequence = [];
+            let pool = [...Array(vocabulary.length).keys()]; // [0, 1, 2, 3, 4, 5]
+            const length = 3; 
+
+            for (let i = 0; i < length; i++) {
+                const randomIdx = Math.floor(Math.random() * pool.length);
+                const vocabIdx = pool.splice(randomIdx, 1)[0];
+                currentSequence.push({ 
+                    name: vocabulary[vocabIdx], 
+                    code: vocabIdx + 1,
+                    audio: new Audio(`${vocabulary[vocabIdx]}.mp3`)
+                });
+            }
+        }
+
+        async function playSequence() {
+            if (isPlaying) return;
+            isPlaying = true;
+            document.getElementById('btnPlay').disabled = true;
+            document.getElementById('code-display').classList.add('hidden');
+
+            for (let i = 0; i < currentSequence.length; i++) {
+                await new Promise(resolve => {
+                    const audio = currentSequence[i].audio;
+                    audio.onended = () => setTimeout(resolve, 800);
+                    audio.onerror = () => {
+                        console.error("Audio not found: " + audio.src);
+                        resolve();
+                    };
+                    audio.play();
+                });
+            }
+
+            isPlaying = false;
+            document.getElementById('btnPlay').disabled = false;
+        }
+
+        function revealCode() {
+            const display = document.getElementById('code-display');
+            display.innerText = currentSequence.map(item => item.code).join('-');
+            display.classList.remove('hidden');
+        }
+
+        function resetGame() {
+            document.getElementById('code-display').classList.add('hidden');
+            generateUniqueSequence();
+            playSequence();
+        }
+
+        function quitGame() {
+            if (confirm("Do you want to quit?")) {
+                document.body.innerHTML = `
+                    <div style="text-align:center; margin-top: 100px; background:white; padding: 50px; border-radius: 30px; border: 5px solid var(--primary); max-width: 500px; margin-left: auto; margin-right: auto;">
+                        <h1 style="font-size: 3rem;">Great Job!</h1>
+                        <p style="font-size: 1.5rem;">See you next time!</p>
+                        <button class="btn-play" style="padding: 20px 40px; font-size: 2rem;" onclick="location.reload()">Play Again</button>
+                    </div>`;
+            }
+        }
+
+        window.onload = generateUniqueSequence;
+    </script>
+</body>
+</html>
